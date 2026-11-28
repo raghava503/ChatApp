@@ -1,17 +1,36 @@
 using System.Collections.Concurrent;
-using ChatApp.Data;
-using ChatApp.Models;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.SignalR;
-using Microsoft.Extensions.Logging;
 
 public class PresenceTracker
 {
-    private readonly ConcurrentDictionary<string, (string Room, string User)> _connections = new();
+    private readonly ConcurrentDictionary<(string ConnectionId, string Room), string> _entries = new();
 
-    public void Add(string connectionId, string room, string user) => _connections[connectionId] =(room, user);
-    public string? Remove(string ConnectionId) => _connections.TryRemove(ConnectionId, out var c ) ? c.Room : null;
-    public string[] UserIn(string room) => _connections.Values.Where(c => c.Room == room)
-    .Select(c => c.User).Distinct().Order().ToArray();
-    
+    public void Add(string connectionId, string room, string user) =>
+        _entries[(connectionId, room)] = user;
+
+    public bool Remove(string connectionId, string room) =>
+        _entries.TryRemove((connectionId, room), out _);
+
+    // On disconnect: remove every room this connection was in, and report which rooms changed
+    public string[] RemoveConnection(string connectionId)
+    {
+        var rooms = _entries.Keys
+            .Where(k => k.ConnectionId == connectionId)
+            .Select(k => k.Room)
+            .ToArray();
+
+        foreach (var room in rooms)
+            _entries.TryRemove((connectionId, room), out _);
+
+        return rooms;
+    }
+
+    public bool IsIn(string connectionId, string room) =>
+        _entries.ContainsKey((connectionId, room));
+
+    public string[] UserIn(string room) =>
+        _entries.Where(e => e.Key.Room == room)
+                .Select(e => e.Value)
+                .Distinct()
+                .Order()
+                .ToArray();
 }
