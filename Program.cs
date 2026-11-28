@@ -75,10 +75,16 @@ app.MapPost("/api/auth/login", async (AuthRequest req, ChatDbContext db, TokenSe
 });
 
 app.MapGet("/api/rooms/{room}/messages", async (string room, ChatDbContext db) =>
-    await db.Messages.AsNoTracking()
+{
+    room = room.Trim().ToLowerInvariant();
+
+    var messages = await db.Messages.AsNoTracking()
         .Where(m => m.Room == room)
         .OrderByDescending(m => m.SentAt).Take(50)
         .OrderBy(m => m.SentAt)
-        .ToListAsync());
+        .ToListAsync();
 
+    return Results.Ok(messages);
+})
+.RequireAuthorization();
 app.Run();

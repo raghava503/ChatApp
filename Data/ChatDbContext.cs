@@ -1,17 +1,8 @@
 using ChatApp.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Threading;
-using Microsoft.AspNetCore.SignalR;
-using Microsoft.Extensions.Logging;
-using System.Collections.Concurrent;
-using ChatApp.Data;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+
 
 
 namespace ChatApp.Data;
@@ -25,5 +16,8 @@ public class ChatDbContext(DbContextOptions<ChatDbContext> options) : DbContext(
         b.Entity<Message>().HasIndex(m => new { m.Room, m.SentAt });
         b.Entity<AppUser>().Property(u => u.Username).UseCollation("NOCASE");
         b.Entity<AppUser>().HasIndex(u => u.Username).IsUnique();
+        b.Entity<Message>().Property(m => m.SentAt).HasConversion(new ValueConverter<DateTime, DateTime>(
+            v => v.ToUniversalTime(),
+            v => DateTime.SpecifyKind(v, DateTimeKind.Utc)));
     }
 }
